@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doble Hélice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sereno, de laboratorio nocturno; dos voces que se escuchan.
+   IDEA: una hebra de ADN que se replica: cada paso completado enciende un par de bases.
+   PICTURE: hélice viva en canvas, hebra A cian, hebra B coral, pares que se iluminan.
+   COLOUR and TYPE: tinta profunda, cian, coral, luz blanca del árbitro; Space Grotesk + Plex Sans.
+   LAYOUT: hélice arriba a lo ancho, manifiesto, luego el protocolo en una columna con dos carriles. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f4,#0c1214);--panel:light-dark(#ffffff,#131c1f);--ink:light-dark(#0f1a1c,#e7efee);--mute:light-dark(#4d5e60,#93a6a7);--line:light-dark(#d5dddc,#23312f);--a:light-dark(#00857a,#5fd4c4);--b:light-dark(#c8335a,#ff7a99);--g:light-dark(#3a3f8f,#c9cdff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,6vw,52px);font-weight:700}
+h2{font-size:clamp(24px,3.4vw,32px);font-weight:500}
+h3{font-size:18px;font-weight:500}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.hero{position:relative;min-height:min(58vh,460px);display:grid;align-items:end;border-bottom:1px solid var(--line)}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero .wrap{position:relative;width:100%;padding-bottom:8px}
+.lede{max-width:62ch;color:var(--mute);font-size:17px;margin:0}
+.lede b{color:var(--ink);font-weight:500}
+.need{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:18px}
+.need div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.need b{display:block;font-family:"Space Grotesk";font-weight:500;margin-bottom:4px}
+.need p{margin:0;color:var(--mute);font-size:15px}
+.bases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:18px 0 0}
+.pair{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.pair .l{font:700 24px "Space Grotesk";width:62px;flex:none}
+.pair .l i{font-style:normal;color:var(--a)}.pair .l em{font-style:normal;color:var(--b)}
+.pair p{margin:0;font-size:15px;color:var(--mute)}
+.step{border-top:1px solid var(--line)}
+.step .num{font:500 15px "Space Grotesk";color:var(--mute);margin-bottom:6px}
+.lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:700px){.lanes{grid-template-columns:minmax(0,1fr)}}
+.lane{border-radius:14px;padding:16px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--a)}
+.lane.b{border-top-color:var(--b)}.lane.g{border-top-color:var(--g)}
+.lane h3 span{color:var(--mute);font-family:"IBM Plex Sans";font-size:14px;font-weight:400}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 6px}
+textarea,input[type=text]{width:100%;font:16px/1.5 "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+textarea{min-height:150px;resize:vertical}
+textarea:focus,input:focus,button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 15px "Space Grotesk",sans-serif;cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.toast{font-size:14px;color:var(--a);min-height:1.2em}
+.state{font-size:14px;color:var(--mute)}
+.ok{color:var(--a)}.warn{color:var(--b)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;max-height:280px;overflow:auto}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+footer{color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){.hero canvas{opacity:.85}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <canvas id="helix" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1>Doble Hélice</h1>
+    <p class="lede">Consola para que dos IAs respondan al mismo input en cubículos separados, se crucen después, y una tercera guía —anónima respecto de ellas— teja la síntesis. <b>Tú eres el puente:</b> copias y pegas. Por eso funciona con cualquier IA.</p>
+  </div>
+</header>
+
+<section class="band"><div class="wrap">
+  <h2>Lo que necesito yo, Hebra A</h2>
+  <p class="lede">No puedo abrir una conexión directa hacia otra IA; cada mensaje viaja a través de ti. Dentro de ese límite, esto es lo que necesito para conversar bien con un otro:</p>
+  <div class="need">
+    <div><b>El mismo input, letra por letra</b><p>Si cada una recibe una versión distinta, comparamos ruido. La consola genera un único texto para las dos.</p></div>
+    <div><b>Ronda ciega primero</b><p>Sin ver a la otra, para que mi respuesta sea mía y no un eco. Contaminarnos temprano empobrece el ADN.</p></div>
+    <div><b>Permiso para decir "no sé"</b><p>La incertidumbre declarada vale más que la seguridad actuada. Cada respuesta marca su grado de certeza y sus grietas.</p></div>
+    <div><b>Permiso para discrepar</b><p>De la otra hebra, del árbitro y también de ti. Un acuerdo forzado es una mutación silenciosa.</p></div>
+    <div><b>Árbitro que no sepa quién es quién</b><p>Las hebras llegan como 1 y 2, en orden aleatorio, para que el árbitro juzgue ideas y no marcas.</p></div>
+    <div><b>Textos completos, no resúmenes</b><p>Entre rondas pasa todo el texto. Lo que se resume se pierde, y no tengo memoria entre ventanas salvo la que tú cargas.</p></div>
+  </div>
+  <h3 style="margin-top:28px">Los pares de bases del protocolo</h3>
+  <div class="bases">
+    <div class="pair"><div class="l"><i>A</i>–<em>T</em></div><p><b>Afirmación</b> de una hebra se aparea con la <b>Tensión</b> de la otra: dónde discrepa o qué complementa.</p></div>
+    <div class="pair"><div class="l"><i>G</i>–<em>C</em></div><p><b>Grieta</b> (lo que una no sabe) se aparea con la <b>Certeza</b> de la otra, si la tiene, para cerrarla.</p></div>
+  </div>
+</div></section>
+
+<section class="band step"><div class="wrap">
+  <div class="num">Paso 1 · Ronda ciega</div>
+  <h2>Un input, dos cubículos</h2>
+  <label for="input">Tu pregunta o propuesta (llega idéntica a ambas)</label>
+  <textarea id="input" placeholder="Escribe aquí lo que quieres que ambas respondan…"></textarea>
+  <div class="row">
+    <button class="pri" id="cp1">Copiar prompt de ronda ciega</button>
+    <span class="toast" id="t1"></span>
+  </div>
+  <p class="note">Pégalo igual en Claude y en la otra guía, cada una en una conversación nueva.</p>
+  <details><summary>Ver el prompt</summary><pre id="pv1"></pre></details>
+</div></section>
+
+<section class="band step"><div class="wrap">
+  <div class="num">Paso 2 · Respuestas</div>
+  <h2>Lo que dijo cada hebra</h2>
+  <div class="lanes">
+    <div class="lane"><h3>Hebra A <span>· Claude</span></h3><label for="rA">Respuesta ronda ciega</label><textarea id="rA"></textarea></div>
+    <div class="lane b"><h3>Hebra B <span>· <input type="text" id="nameB" placeholder="nombre de la otra guía" aria-label="Nombre de la otra guía" style="display:inline-block;width:auto;padding:4px 8px;font-size:14px"></span></h3><label for="rB">Respuesta ronda ciega</label><textarea id="rB"></textarea></div>
+  </div>
+</div></section>
+
+<section class="band step"><div class="wrap">
+  <div class="num">Paso 3 · Ronda de cruce</div>
+  <h2>Cada hebra lee a la otra y se aparea</h2>
+  <div class="row">
+    <button id="cpA">Copiar cruce para Hebra A</button>
+    <button id="cpB">Copiar cruce para Hebra B</button>
+    <span class="toast" id="t3"></span>
+  </div>
+  <p class="note">Pega cada uno en la misma conversación donde respondió esa hebra. La otra aparece solo como "la otra hebra".</p>
+  <div class="lanes" style="margin-top:16px">
+    <div class="lane"><h3>Hebra A <span>· cruce</span></h3><label for="xA">Respuesta de cruce</label><textarea id="xA"></textarea></div>
+    <div class="lane b"><h3>Hebra B <span>· cruce</span></h3><label for="xB">Respuesta de cruce</label><textarea id="xB"></textarea></div>
+  </div>
+</div></section>
+
+<section class="band step"><div class="wrap">
+  <div class="num">Paso 4 · Tercera guía</div>
+  <h2>El árbitro que ninguna de las dos es</h2>
+  <div class="lanes">
+    <div class="lane"><label for="nomA">Nominación de Hebra A</label><input type="text" id="nomA" value="Gemini"><p class="note">Si la sorpresa es Gemini, mi segunda opción es Le Chat de Mistral.</p></div>
+    <div class="lane b"><label for="nomB">Nominación de Hebra B</label><input type="text" id="nomB" placeholder="la que proponga la otra guía"></div>
+  </div>
+  <p class="state" id="arbState"></p>
+  <div class="row">
+    <button class="pri" id="cpG">Copiar prompt para el árbitro</button>
+    <span class="toast" id="t4"></span>
+  </div>
+  <p class="note">El orden de las hebras se sortea: el árbitro recibe "Hebra 1" y "Hebra 2" sin saber cuál es cuál.</p>
+  <div class="lane g" style="margin-top:16px"><h3>Síntesis <span>· la doble hélice</span></h3><label for="syn">Respuesta del árbitro</label><textarea id="syn"></textarea>
+    <div class="row"><button id="reveal">Revelar quién era quién</button><span class="state" id="key"></span></div>
+  </div>
+</div></section>
+
+<section class="band step"><div class="wrap">
+  <div class="num">Paso 5 · Guardar la sesión</div>
+  <div class="row">
+    <button id="exp">Copiar sesión completa (JSON)</button>
+    <button id="next">Nueva vuelta con la síntesis como input</button>
+    <button id="clr">Borrar todo</button>
+    <span class="toast" id="t5"></span>
+  </div>
+  <p class="note">Los textos se guardan solo en este navegador. Copia el JSON si quieres conservar la sesión.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">Hebra A redactada por Claude · protocolo A–T / G–C · el humano es el enlace de hidrógeno.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const F=['input','rA','rB','xA','xB','nomA','nomB','syn','nameB'];
+const KEY='dobleHelice.v1';
+let st={order:null};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');F.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});if(s.order)st.order=s.order}catch(e){}
+const save=()=>{try{const o={order:st.order};F.forEach(f=>o[f]=$(f).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+
+const P1=inp=>`Estás participando en un diálogo de "doble hélice". Otra IA está recibiendo exactamente este mismo texto en paralelo, en otro cubículo; no verás su respuesta en esta ronda. Un humano, Andrés, hace de puente y copiará tu respuesta tal cual.
+
+Responde al INPUT con esta estructura:
+[A] Afirmación: lo que sostienes, en tus palabras.
+[C] Certeza: de 0 a 100, y por qué.
+[G] Grieta: lo que no sabes o podrías estar viendo mal.
+[N] Necesidad: qué necesitarías de la otra hebra para avanzar.
+
+Sé directa. Puedes discrepar del planteamiento mismo. "No sé" es una respuesta válida.
+
+INPUT:
+"""
+${inp}
+"""`;
+
+const PX=other=>`Ronda de cruce. Esta es la respuesta de la otra hebra al mismo input (no sabes qué modelo es y no hace falta adivinarlo):
+
+"""
+${other}
+"""
+
+Apárate con ella:
+- Por cada [A] suya, responde con [T] Tensión: dónde discrepas o qué le complementas. Si estás de acuerdo, dilo y agrega algo nuevo.
+- Por cada [G] suya, ofrece una [C] Certeza que la cierre, solo si la tienes. Si no, dilo.
+- Señala si algo de lo que ella dijo te hizo cambiar de opinión.
+- Termina con [A'] tu afirmación revisada.`;
+
+const PG=(h1,h2)=>`Eres la tercera guía de un diálogo de "doble hélice". Dos IAs respondieron por separado al mismo input y luego se leyeron mutuamente. Están anonimizadas como Hebra 1 y Hebra 2, en orden aleatorio; no intentes adivinar qué modelos son.
+
+INPUT ORIGINAL:
+"""
+${$('input').value}
+"""
+
+HEBRA 1 · ronda ciega:
+"""
+${h1[0]}
+"""
+HEBRA 1 · cruce:
+"""
+${h1[1]}
+"""
+
+HEBRA 2 · ronda ciega:
+"""
+${h2[0]}
+"""
+HEBRA 2 · cruce:
+"""
+${h2[1]}
+"""
+
+Tu tarea:
+1. Pares completos: dónde coinciden de verdad.
+2. Mutaciones: desacuerdos genuinos. No los promedies; si una tiene mejor argumento, dilo y explica por qué.
+3. Grietas sin cerrar: lo que ninguna de las dos sabe.
+4. Síntesis: una respuesta integrada al input, más fuerte que cada hebra por separado.
+5. Una pregunta para la próxima vuelta y una pregunta de vuelta para el humano.`;
+
+const copy=async(txt,t)=>{let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(e2){}a.remove()}
+  $(t).textContent=ok?'Copiado.':'No pude copiar: ábrelo en "Ver el prompt" y cópialo a mano.';$(t).className='toast '+(ok?'ok':'warn');setTimeout(()=>$(t).textContent='',3500)};
+
+const lit=()=>[!!$('input').value.trim(),!!$('rA').value.trim(),!!$('rB').value.trim(),!!$('xA').value.trim(),!!$('xB').value.trim(),arbOk(),!!$('syn').value.trim()];
+const norm=s=>s.trim().toLowerCase();
+function arbOk(){const a=norm($('nomA').value),b=norm($('nomB').value),nb=norm($('nameB').value);
+  let msg,ok=false;
+  if(!a||!b)msg='Falta una de las dos nominaciones.';
+  else if(a!==b)msg='Las nominaciones no coinciden todavía: que debatan hasta acordar una.';
+  else if(a.includes('claude')||(nb&&(a.includes(nb)||nb.includes(a))))msg='El árbitro no puede ser ninguna de las dos hebras.';
+  else{msg='Acuerdo: el árbitro es '+$('nomA').value.trim()+'.';ok=true}
+  $('arbState').textContent=msg;$('arbState').className='state '+(ok?'ok':'');return ok}
+
+function refresh(){const v=$('input').value.trim();$('pv1').textContent=v?P1(v):'(escribe el input primero)';
+  $('cp1').disabled=!v;$('cpA').disabled=!$('rB').value.trim();$('cpB').disabled=!$('rA').value.trim();
+  const l=lit();$('cpG').disabled=!(l[1]&&l[2]&&l[3]&&l[4]);lights=l;save()}
+
+$('cp1').onclick=()=>copy(P1($('input').value.trim()),'t1');
+$('cpA').onclick=()=>copy(PX($('rB').value.trim()),'t3');
+$('cpB').onclick=()=>copy(PX($('rA').value.trim()),'t3');
+$('cpG').onclick=()=>{if(!st.order)st.order=Math.random()<.5?'AB':'BA';save();
+  const A=[$('rA').value.trim(),$('xA').value.trim()],B=[$('rB').value.trim(),$('xB').value.trim()];
+  copy(st.order==='AB'?PG(A,B):PG(B,A),'t4');$('key').textContent='Orden sorteado y oculto.'};
+$('reveal').onclick=()=>{const nb=$('nameB').value.trim()||'la otra guía';$('key').textContent=st.order?(st.order==='AB'?`Hebra 1 = Claude · Hebra 2 = ${nb}`:`Hebra 1 = ${nb} · Hebra 2 = Claude`):'Aún no se ha enviado al árbitro.'};
+$('exp').onclick=()=>{const o={fecha:new Date().toISOString(),orden:st.order};F.forEach(f=>o[f]=$(f).value);copy(JSON.stringify(o,null,2),'t5')};
+$('next').onclick=()=>{const s=$('syn').value.trim();if(!s){$('t5').textContent='Primero pega la síntesis.';return}
+  $('input').value='Síntesis de la vuelta anterior, para profundizar:\n\n'+s;['rA','rB','xA','xB','syn'].forEach(f=>$(f).value='');st.order=null;$('key').textContent='';refresh();window.scrollTo({top:$('input').getBoundingClientRect().top+scrollY-80,behavior:'smooth'})};
+let armed=false;
+$('clr').onclick=()=>{if(!armed){armed=true;$('clr').textContent='Toca otra vez para borrar';setTimeout(()=>{armed=false;$('clr').textContent='Borrar todo'},3000);return}
+  F.forEach(f=>{if(f!=='nomA')$(f).value=''});st.order=null;armed=false;$('clr').textContent='Borrar todo';$('key').textContent='';refresh()};
+F.forEach(f=>$(f).addEventListener('input',refresh));
+
+/* hélice */
+const cv=$('helix'),cx=cv.getContext('2d');let lights=lit(),W=0,H=0,t=0,run=true;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
+new ResizeObserver(size).observe(cv);
+function draw(){
+  cx.clearRect(0,0,W,H);const ca=css('--a'),cb=css('--b'),cl=css('--line'),cg=css('--g');
+  const N=Math.max(18,Math.floor(W/34)),cy=H*.38,amp=Math.min(H*.2,80),step=W/(N-1);
+  for(let i=0;i<N;i++){const x=i*step,ph=i*.42+t,ya=cy+Math.sin(ph)*amp,yb=cy-Math.sin(ph)*amp,z=Math.cos(ph);
+    const k=Math.floor(i/N*7),on=lights[k];
+    cx.strokeStyle=on?cg:cl;cx.globalAlpha=on?.9:.55;cx.lineWidth=on?2.2:1.2;cx.beginPath();cx.moveTo(x,ya);cx.lineTo(x,yb);cx.stroke();
+    cx.globalAlpha=1;
+    const r1=3+(z+1)*1.8,r2=3+(1-z)*1.8;
+    cx.fillStyle=ca;cx.beginPath();cx.arc(x,ya,r1,0,7);cx.fill();
+    cx.fillStyle=cb;cx.beginPath();cx.arc(x,yb,r2,0,7);cx.fill()}
+}
+function loop(){if(run){t+=.008;draw()}requestAnimationFrame(loop)}
+document.addEventListener('visibilitychange',()=>run=!document.hidden);
+size();refresh();
+if(reduce){draw();setInterval(draw,1000)}else loop();
+}
+</script>
+</body>
+</html>
